@@ -1,6 +1,7 @@
 <?php
 include 'koneksi/koneksi-db.php'
 
+// $query = "SELECT * FROM tb_menu";
 
 ?>
 
