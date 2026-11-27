@@ -251,7 +251,7 @@ foreach ($data as $menu) {
 
                                 <td class="action-links">
                                     <a href="edit.php?id=<?= $menu['id_menu'] ?>" class="link-edit">Ubah</a>
-
+ 
                                     <a href="hapus.php?id=<?= $menu['id_menu'] ?>" class="link-delete" onclick="return confirm('Apakah anda yakin ingin menghapus menu ini ?')">Hapus</a>
                                 </td>
                             </tr>

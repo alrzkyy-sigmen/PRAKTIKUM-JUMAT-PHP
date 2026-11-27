@@ -1,11 +1,14 @@
 <?php
 include 'koneksi/koneksi-db.php';
-$iD = $_GET['id']??'';
-if(isset($iD)) {
-    $query = "DELETE FROM tb_menu where id_menu = :id_menu";
-    $komando=$koneksi->prepare($query);
-    $liat=$komando->fetchAll(PDO::FETCH_ASSOC);
-    header("location:index.php");
-    exit();                                                                                                         
-}
+
+$id = $_GET['id'] ?? '';
+
+$query = "DELETE FROM tb_menu WHERE id_menu = :id_menu";
+$command = $koneksi->prepare($query);
+$command->execute([":id_menu" => $id]);
+$result = $command->fetch(PDO::FETCH_ASSOC);
+
+header("Location: index.php");
+exit;
+
 ?>
