@@ -23,4 +23,5 @@ INSERT INTO `tb_menu` (`id_menu`, `kode_menu`, `nama_menu`, `kategori`, `harga`,
 (4, 'SN-004', 'Croissant Butter Almond', 'Makanan Ringan', 24000, 'Tidak'),
 (5, 'NC-005', 'Earl Grey Milk Tea', 'Non-Kopi', 26000, 'Tidak');
 
-select * from tb_menu;
+
+select * from tb_menu

@@ -1,14 +1,50 @@
 <?php
 
+include 'koneksi/koneksi-db.php';
 
+$error = '';
+
+if (isset($_POST['btn-save'])) {
+    $kode_menu = $_POST['kode_menu'];
+    $nama_menu = $_POST['nama_menu'];
+    $kategori = $_POST['kategori'];
+    $harga = $_POST['harga'];
+    $status_promo = $_POST['status_promo'];
+
+    if (empty($kode_menu) || empty($nama_menu) || empty($kategori) || empty($harga) || empty($status_promo)) {
+        $error = "Semua field wajib diisi !";
+    } else if ($harga <= 0) {
+        $error = "Harga harus lebih dari 0 !";
+    } else {
+        try {
+            $query = "INSERT INTO tb_menu (kode_menu, nama_menu, kategori, harga, status_promo) VALUES (:kode_menu, :nama_menu, :kategori, :harga, :status_promo)";
+            $command = $koneksi->prepare($query);
+            $command->execute([
+                ":kode_menu" => $kode_menu,
+                ":nama_menu" => $nama_menu,
+                ":kategori" => $kategori,
+                ":harga" => $harga,
+                ":status_promo" => $status_promo
+            ]);
+
+            header("Location: index.php");
+        } catch (PDOException $e) {
+            if ($e->errorInfo[1] == 1062) {
+                $error = "Kode '$kode_menu' menu sudah digunakan !";
+            } else {
+                $error = "Terjadi kesalahan pada " . $e->getMessage();
+            }
+        }
+    }
+}
 ?>
-
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Katalog Menu - Kopi Nusantara</title>
+    <title>Tambah Menu - Kopi Nusantara</title>
     <style>
         * {
             box-sizing: border-box;
@@ -16,207 +52,175 @@
             padding: 0;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
+
         body {
             background-color: #f7f5f0;
             color: #333333;
-            padding: 30px 20px;
+            padding: 35px 20px;
         }
-        .container {
-            max-width: 1080px;
+
+        .form-card {
+            max-width: 580px;
             margin: 0 auto;
-        }
-        .header-section {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 25px;
             background: #ffffff;
-            padding: 24px 30px;
-            border-radius: 10px;
+            padding: 35px;
+            border-radius: 12px;
             border: 1px solid #e0d5c1;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
         }
-        .header-title h2 {
+
+        .form-header {
+            margin-bottom: 25px;
+            border-bottom: 1px solid #efebe9;
+            padding-bottom: 15px;
+        }
+
+        .form-header h2 {
             color: #4e342e;
-            font-size: 24px;
-            margin-bottom: 4px;
+            font-size: 22px;
+            margin-bottom: 5px;
         }
-        .header-title p {
+
+        .form-header p {
             color: #795548;
-            font-size: 14px;
+            font-size: 13px;
         }
-        .btn-add {
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #4e342e;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1.5px solid #d7ccc8;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-control:focus {
+            border-color: #6d4c41;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .btn-save {
+            flex: 2;
+            padding: 11px;
             background-color: #4e342e;
             color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-save:hover {
+            background-color: #3e2723;
+        }
+
+        .btn-back {
+            flex: 1;
+            padding: 11px;
+            background-color: #efebe9;
+            color: #5d4037;
+            text-align: center;
             text-decoration: none;
-            padding: 10px 20px;
             border-radius: 6px;
             font-size: 14px;
             font-weight: 600;
             transition: background-color 0.2s;
-            display: inline-block;
         }
-        .btn-add:hover {
-            background-color: #3e2723;
+
+        .btn-back:hover {
+            background-color: #d7ccc8;
         }
-        .summary-cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 16px;
-            margin-bottom: 25px;
-        }
-        .card-stat {
-            background: #ffffff;
-            padding: 20px;
-            border-radius: 8px;
-            border: 1px solid #e0d5c1;
-        }
-        .card-stat h4 {
-            color: #8d6e63;
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 8px;
-        }
-        .card-stat .value {
-            font-size: 22px;
-            font-weight: 700;
-            color: #4e342e;
-        }
-        .table-responsive {
-            background: #ffffff;
-            border-radius: 10px;
-            border: 1px solid #e0d5c1;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-            overflow: hidden;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-        }
-        thead {
-            background-color: #efebe9;
-        }
-        th {
-            padding: 14px 18px;
-            font-size: 13px;
-            font-weight: 700;
-            color: #4e342e;
-            border-bottom: 2px solid #d7ccc8;
-        }
-        td {
-            padding: 14px 18px;
-            font-size: 14px;
-            color: #4e342e;
-            border-bottom: 1px solid #f4efe6;
-            vertical-align: middle;
-        }
-        tbody tr:hover {
-            background-color: #faf8f5;
-        }
-        .badge {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 15px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-        .badge-promo {
-            background-color: #ffebee;
-            color: #c62828;
-            border: 1px solid #ffcdd2;
-        }
-        .badge-reguler {
-            background-color: #f5f5f5;
-            color: #616161;
-            border: 1px solid #e0e0e0;
-        }
-        .action-links a {
-            text-decoration: none;
-            font-weight: 600;
-            font-size: 13px;
-            margin-right: 12px;
-        }
-        .link-edit {
-            color: #1976d2;
-        }
-        .link-delete {
-            color: #d32f2f;
+
+        .error-box {
+            color: #842029;
+            background-color: #f8d7da;
+            border: 1px solid #f5c2c7;
+            border-left: 4px solid #dc3545;
+            border-radius: 4px;
+            padding: 12px 16px;
+            margin: 12px 0;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 0.95rem;
         }
     </style>
 </head>
+
 <body>
 
-    <div class="container">
-        <div class="header-section">
-            <div class="header-title">
-                <h2>Katalog Menu Kopi Nusantara</h2>
-                <p>Pengelolaan data harga, kategori sajian, dan program promo kafe</p>
-            </div>
-            <a href="tambah.php" class="btn-add">+ Tambah Menu Baru</a>
+    <div class="form-card">
+        <div class="form-header">
+            <h2>Tambah Menu Baru</h2>
+            <p>Masukkan rincian informasi menu sajian baru ke dalam katalog</p>
         </div>
 
-        <div class="summary-cards">
-            <div class="card-stat">
-                <h4>Total Menu Terdaftar</h4>
-                <div class="value">0 Item</div>
+        <?php if ($error) : ?>
+            <div class="error-box" role="alert">
+                <strong><span><?= $error ?></span></strong>
             </div>
-            <div class="card-stat">
-                <h4>Menu Dalam Promo (Diskon 10%)</h4>
-                <div class="value">0 Item</div>
-            </div>
-            <div class="card-stat">
-                <h4>Total Akumulasi Harga Menu</h4>
-                <div class="value">Rp 0</div>
-            </div>
-        </div>
+        <?php endif; ?>
 
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>No</th>
-                        <th>Kode</th>
-                        <th>Nama Menu</th>
-                        <th>Kategori</th>
-                        <th>Harga Normal</th>
-                        <th>Status Promo</th>
-                        <th>Harga Akhir</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>1</td>
-                        <td><strong>CF-001</strong></td>
-                        <td>Espresso Single Origin Gayo</td>
-                        <td>Kopi</td>
-                        <td>Rp 25.000</td>
-                        <td><span class="badge badge-promo">Promo 10%</span></td>
-                        <td><strong>Rp 22.500</strong></td>
-                        <td class="action-links">
-                            <a href="edit.php?id=1" class="link-edit">Ubah</a>
-                            <a href="hapus.php?id=1" class="link-delete" onclick="return confirm('Hapus menu ini?')">Hapus</a>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>2</td>
-                        <td><strong>NC-002</strong></td>
-                        <td>Matcha Latte Signature</td>
-                        <td>Non-Kopi</td>
-                        <td>Rp 28.000</td>
-                        <td><span class="badge badge-reguler">Reguler</span></td>
-                        <td><strong>Rp 28.000</strong></td>
-                        <td class="action-links">
-                            <a href="edit.php?id=2" class="link-edit">Ubah</a>
-                            <a href="hapus.php?id=2" class="link-delete" onclick="return confirm('Hapus menu ini?')">Hapus</a>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+        <form action="" method="POST">
+            <div class="form-group">
+                <label>Kode Menu</label>
+                <input type="text" name="kode_menu" class="form-control" placeholder="Contoh: CF-003" required>
+            </div>
+
+            <div class="form-group">
+                <label>Nama Menu</label>
+                <input type="text" name="nama_menu" class="form-control" placeholder="Contoh: Caramel Macchiato" required>
+            </div>
+
+            <div class="form-group">
+                <label>Kategori Sajian</label>
+                <select class="form-control" name="kategori" required>
+                    <option value="">-- Pilih Kategori --</option>
+                    <option value="Kopi">Kopi</option>
+                    <option value="Non-Kopi">Non-Kopi</option>
+                    <option value="Makanan Ringan">Makanan Ringan</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Harga Normal (Rupiah)</label>
+                <input type="number" name="harga" class="form-control" placeholder="Contoh: 25000" min="1000" required>
+            </div>
+
+            <div class="form-group">
+                <label>Status Program Promo</label>
+                <select class="form-control" name="status_promo" required>
+                    <option value="Tidak">Tidak Ada Promo</option>
+                    <option value="Ya">Promo Aktif (Diskon 10%)</option>
+                </select>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" name="btn-save" class="btn-save">Simpan Menu</button>
+                <a href="index.php" class="btn-back">Batal</a>
+            </div>
+        </form>
     </div>
 
 </body>
+
 </html>

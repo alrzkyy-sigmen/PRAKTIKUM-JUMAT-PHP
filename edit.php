@@ -1,3 +1,78 @@
+<?php
+include 'koneksi/koneksi-db.php';
+
+if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
+    header("Location: index.php");
+    exit;
+}
+
+$id = $_GET['id'];
+
+$query = "SELECT * FROM tb_menu WHERE id_menu = :id";
+$komando = $koneksi->prepare($query);
+$komando->execute([':id' => $id]);
+$menu = $komando->fetch(PDO::FETCH_ASSOC);
+
+if (!$menu) {
+    header("Location: index.php");
+    exit;
+}
+
+$pesanError = "";
+
+$kode = $menu['kode_menu'];
+$nama = $menu['nama_menu'];
+$kategori = $menu['kategori'];
+$harga = $menu['harga'];
+$promo = $menu['status_promo'];
+
+if (isset($_POST['update'])) {
+    $kode = trim($_POST['kode_menu']);
+    $nama = trim($_POST['nama_menu']);
+    $kategori = $_POST['kategori'];
+    $harga = $_POST['harga'];
+    $promo = $_POST['status_promo'];
+
+    if ($kode == "" || $nama == "" || $kategori == "" || $harga == "" || $promo == "") {
+        $pesanError = "Semua field wajib diisi !";
+    } elseif (!is_numeric($harga) || $harga <= 0) {
+        $pesanError = "Harga harus lebih dari 0 !";
+    } else {
+        $query = "SELECT * FROM tb_menu WHERE kode_menu = :kode AND id_menu != :id";
+        $komando = $koneksi->prepare($query);
+        $komando->execute([
+            ':kode' => $kode,
+            ':id' => $id
+        ]);
+
+        if ($komando->fetch()) {
+            $pesanError = "Kode menu sudah digunakan !";
+        } else {
+            $query = "UPDATE tb_menu SET
+                kode_menu = :kode,
+                nama_menu = :nama,
+                kategori = :kategori,
+                harga = :harga,
+                status_promo = :promo
+                WHERE id_menu = :id";
+
+            $komando = $koneksi->prepare($query);
+            $komando->execute([
+                ':kode' => $kode,
+                ':nama' => $nama,
+                ':kategori' => $kategori,
+                ':harga' => $harga,
+                ':promo' => $promo,
+                ':id' => $id
+            ]);
+
+            header("Location: index.php");
+            exit;
+        }
+    }
+}
+?>
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -106,44 +181,48 @@
             <p>Perbarui rincian informasi dan status promo menu terpilih</p>
         </div>
 
+        <p style="color: red; margin-bottom: 15px;">
+            <?= htmlspecialchars($pesanError) ?>
+        </p>
+
         <form action="" method="POST">
-            <input type="hidden" value="1">
+            <input type="hidden" name="id_menu" value="<?= $id ?>">
 
             <div class="form-group">
                 <label>Kode Menu</label>
-                <input type="text" class="form-control" value="CF-001" required>
+                <input type="text" name="kode_menu" class="form-control" value="<?= htmlspecialchars($kode) ?>" required>
             </div>
 
             <div class="form-group">
                 <label>Nama Menu</label>
-                <input type="text" class="form-control" value="Espresso Single Origin Gayo" required>
+                <input type="text" name="nama_menu" class="form-control" value="<?= htmlspecialchars($nama) ?>" required>
             </div>
 
             <div class="form-group">
                 <label>Kategori Sajian</label>
-                <select class="form-control" required>
+                <select name="kategori" class="form-control" required>
                     <option value="">-- Pilih Kategori --</option>
-                    <option value="Kopi" selected>Kopi</option>
-                    <option value="Non-Kopi">Non-Kopi</option>
-                    <option value="Makanan Ringan">Makanan Ringan</option>
+                    <option value="Kopi" <?= $kategori == 'Kopi' ? 'selected' : '' ?>>Kopi</option>
+                    <option value="Non-Kopi" <?= $kategori == 'Non-Kopi' ? 'selected' : '' ?>>Non-Kopi</option>
+                    <option value="Makanan Ringan" <?= $kategori == 'Makanan Ringan' ? 'selected' : '' ?>>Makanan Ringan</option>
                 </select>
             </div>
 
             <div class="form-group">
                 <label>Harga Normal (Rupiah)</label>
-                <input type="number" class="form-control" value="25000" min="1000" required>
+                <input type="number" name="harga" class="form-control" value="<?= htmlspecialchars($harga) ?>" min="1" required>
             </div>
 
             <div class="form-group">
                 <label>Status Program Promo</label>
-                <select class="form-control" required>
-                    <option value="Tidak">Tidak Ada Promo</option>
-                    <option value="Ya" selected>Promo Aktif (Diskon 10%)</option>
+                <select name="status_promo" class="form-control" required>
+                    <option value="Tidak" <?= $promo == 'Tidak' ? 'selected' : '' ?>>Tidak Ada Promo</option>
+                    <option value="Ya" <?= $promo == 'Ya' ? 'selected' : '' ?>>Promo Aktif (Diskon 10%)</option>
                 </select>
             </div>
 
             <div class="btn-group">
-                <button type="submit" class="btn-update">Perbarui Menu</button>
+                <button type="submit" name="update" class="btn-update">Perbarui Menu</button>
                 <a href="index.php" class="btn-back">Batal</a>
             </div>
         </form>

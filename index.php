@@ -1,10 +1,23 @@
 <?php
-include 'koneksi/koneksi-db.php'
+include 'koneksi/koneksi-db.php';
 
-// $query = "SELECT * FROM tb_menu";
+$query = "SELECT * FROM tb_menu";
+$komando = $koneksi->prepare($query);
+$komando->execute();
+$data = $komando->fetchAll(PDO::FETCH_ASSOC);
 
+$totalMenu = count($data);
+$totalPromo = 0;
+$totalHarga = 0;
+
+foreach ($data as $menu) {
+    if ($menu['status_promo'] == 'Ya') {
+        $totalPromo++;
+    }
+
+    $totalHarga += $menu['harga'];
+}
 ?>
-
 
 <!DOCTYPE html>
 <html lang="id">
@@ -91,7 +104,7 @@ include 'koneksi/koneksi-db.php'
             border-radius: 10px;
             border: 1px solid #e0d5c1;
             box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-            overflow: hidden;
+            overflow-x: auto;
         }
         table {
             width: 100%;
@@ -163,15 +176,17 @@ include 'koneksi/koneksi-db.php'
         <div class="summary-cards">
             <div class="card-stat">
                 <h4>Total Menu Terdaftar</h4>
-                <div class="value">0 Item</div>
+                <div class="value"><?= $totalMenu ?> Item</div>
             </div>
+
             <div class="card-stat">
                 <h4>Menu Dalam Promo (Diskon 10%)</h4>
-                <div class="value">0 Item</div>
+                <div class="value"><?= $totalPromo ?> Item</div>
             </div>
+
             <div class="card-stat">
                 <h4>Total Akumulasi Harga Menu</h4>
-                <div class="value">Rp 0</div>
+                <div class="value">Rp <?= number_format($totalHarga, 0, ',', '.') ?></div>
             </div>
         </div>
 
@@ -189,33 +204,66 @@ include 'koneksi/koneksi-db.php'
                         <th>Aksi</th>
                     </tr>
                 </thead>
+
                 <tbody>
-                    <tr>
-                        <td>1</td>
-                        <td><strong>CF-001</strong></td>
-                        <td>Espresso Single Origin Gayo</td>
-                        <td>Kopi</td>
-                        <td>Rp 25.000</td>
-                        <td><span class="badge badge-promo">Promo 10%</span></td>
-                        <td><strong>Rp 22.500</strong></td>
-                        <td class="action-links">
-                            <a href="edit.php?id=1" class="link-edit">Ubah</a>
-                            <a href="hapus.php?id=1" class="link-delete" onclick="return confirm('Hapus menu ini?')">Hapus</a>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>2</td>
-                        <td><strong>NC-002</strong></td>
-                        <td>Matcha Latte Signature</td>
-                        <td>Non-Kopi</td>
-                        <td>Rp 28.000</td>
-                        <td><span class="badge badge-reguler">Reguler</span></td>
-                        <td><strong>Rp 28.000</strong></td>
-                        <td class="action-links">
-                            <a href="edit.php?id=2" class="link-edit">Ubah</a>
-                            <a href="hapus.php?id=2" class="link-delete" onclick="return confirm('Hapus menu ini?')">Hapus</a>
-                        </td>
-                    </tr>
+                    <?php if ($totalMenu > 0): ?>
+                        <?php $no = 1; ?>
+
+                        <?php foreach ($data as $menu): ?>
+                            <?php
+                            if ($menu['status_promo'] == 'Ya') {
+                                $hargaAkhir = $menu['harga'] * 0.9;
+                                $badge = 'badge-promo';
+                                $status = 'Promo 10%';
+                            } else {
+                                $hargaAkhir = $menu['harga'];
+                                $badge = 'badge-reguler';
+                                $status = 'Reguler';
+                            }
+                            ?>
+
+                            <tr>
+                                <td><?= $no++ ?></td>
+
+                                <td>
+                                    <strong><?= htmlspecialchars($menu['kode_menu']) ?></strong>
+                                </td>
+
+                                <td><?= htmlspecialchars($menu['nama_menu']) ?></td>
+
+                                <td><?= htmlspecialchars($menu['kategori']) ?></td>
+
+                                <td>
+                                    Rp <?= number_format($menu['harga'], 0, ',', '.') ?>
+                                </td>
+
+                                <td>
+                                    <span class="badge <?= $badge ?>">
+                                        <?= $status ?>
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <strong>
+                                        Rp <?= number_format($hargaAkhir, 0, ',', '.') ?>
+                                    </strong>
+                                </td>
+
+                                <td class="action-links">
+                                    <a href="edit.php?id=<?= $menu['id_menu'] ?>" class="link-edit">Ubah</a>
+
+                                    <a href="hapus.php?id=<?= $menu['id_menu'] ?>" class="link-delete" onclick="return confirm('Apakah anda yakin ingin menghapus menu ini ?')">Hapus</a>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+
+                    <?php else: ?>
+                        <tr>
+                            <td colspan="8" style="text-align: center;">
+                                Belum ada data menu.
+                            </td>
+                        </tr>
+                    <?php endif; ?>
                 </tbody>
             </table>
         </div>
